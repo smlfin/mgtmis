@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Branch Health — Management Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f1f5f9;
+  --white:#ffffff;
+  --border:#e2e8f0;
+  --border2:#cbd5e1;
+  --accent:#1a56db;
+  --accent-lt:#eff4ff;
+  --accent-bd:#c3d4fb;
+  --green:#0a7c45;
+  --green-lt:#ecfdf5;
+  --amber:#b45309;
+  --amber-lt:#fffbeb;
+  --red:#be2020;
+  --red-lt:#fef2f2;
+  --t1:#0f172a;
+  --t2:#334155;
+  --t3:#64748b;
+  --t4:#94a3b8;
+  --r:10px;
+  --sh:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --sh2:0 4px 20px rgba(0,0,0,.10);
+  --f:'DM Sans',sans-serif;
+  --fi:'Inter',sans-serif;
+}
+body{background:var(--bg);color:var(--t1);font-family:var(--f);font-size:14px;min-height:100vh}
+
+/* ── Topbar ── */
+.topbar{background:var(--t1);padding:0 32px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.logo{font-family:var(--fi);font-weight:700;font-size:15px;color:#fff;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.logo-icon{width:30px;height:30px;background:linear-gradient(135deg,#1a56db,#7c3aed);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.logo-sub{font-size:11px;color:rgba(255,255,255,.4);font-weight:400;margin-top:1px}
+.topbar-right{font-size:12px;color:rgba(255,255,255,.45);font-weight:500}
+
+/* ── Company selector page ── */
+.gate-wrap{min-height:calc(100vh - 58px);display:flex;align-items:center;justify-content:center;padding:32px 16px}
+.gate-card{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:40px 48px;max-width:520px;width:100%;box-shadow:var(--sh2);text-align:center}
+.gate-icon{font-size:3rem;margin-bottom:16px}
+.gate-title{font-family:var(--fi);font-size:22px;font-weight:700;color:var(--t1);margin-bottom:6px}
+.gate-sub{font-size:13px;color:var(--t3);margin-bottom:32px;line-height:1.6}
+.company-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px}
+.company-btn{background:var(--white);border:2px solid var(--border2);border-radius:12px;padding:22px 16px;cursor:pointer;transition:all .2s;text-align:center;font-family:var(--f)}
+.company-btn:hover{border-color:var(--accent);background:var(--accent-lt);transform:translateY(-2px);box-shadow:var(--sh2)}
+.company-btn.selected{border-color:var(--accent);background:var(--accent-lt)}
+.cb-logo{font-size:2rem;margin-bottom:8px}
+.cb-name{font-size:15px;font-weight:700;color:var(--t1)}
+.cb-desc{font-size:11px;color:var(--t3);margin-top:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:8px;padding:10px 24px;font-family:var(--f);font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s;height:40px}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){opacity:.88}
+.btn-ghost{background:var(--white);border:1px solid var(--border2);color:var(--t2)}
+.btn-ghost:hover:not(:disabled){background:#f8fafc}
+
+/* ── Main report area ── */
+.report-wrap{display:none;padding:24px 32px 60px;max-width:1100px;width:100%}
+.report-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:22px}
+.rh-left{display:flex;align-items:center;gap:14px}
+.company-badge{font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;text-transform:uppercase;letter-spacing:.06em}
+.badge-sml{background:#ede9fe;color:#6d28d9;border:1px solid #ddd6fe}
+.badge-sangeeth{background:#fce7f3;color:#be185d;border:1px solid #fbcfe8}
+.rh-title{font-family:var(--fi);font-size:18px;font-weight:700;color:var(--t1)}
+.rh-sub{font-size:12px;color:var(--t3);margin-top:2px}
+.back-btn{background:var(--white);border:1px solid var(--border2);border-radius:8px;padding:8px 16px;font-family:var(--f);font-size:12px;font-weight:600;color:var(--t2);cursor:pointer;transition:background .15s;display:flex;align-items:center;gap:6px}
+.back-btn:hover{background:#f1f5f9}
+
+/* ── Controls card ── */
+.ctrl-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:18px 22px;box-shadow:var(--sh);margin-bottom:18px}
+.ctrl-row{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.fg{display:flex;flex-direction:column;gap:5px;flex:1;min-width:150px}
+label{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.04em}
+input,select{background:var(--white);border:1px solid var(--border2);border-radius:7px;padding:8px 11px;color:var(--t1);font-family:var(--f);font-size:13.5px;height:38px;transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,86,219,.1)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+
+/* ── Spinner ── */
+.spin-wrap{display:flex;align-items:center;justify-content:center;gap:10px;padding:32px;color:var(--t3);font-size:13px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:18px;height:18px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+
+/* ── Toast ── */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--t1);color:#fff;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:500;opacity:0;transition:all .22s;z-index:9999;pointer-events:none;white-space:nowrap;box-shadow:var(--sh2)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{background:#0a7c45}
+#toast.err{background:#be2020}
+
+/* ════════════════════════════════
+   BRANCH HEALTH STYLES
+════════════════════════════════ */
+.bh-overview{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:var(--t1);border-radius:var(--r);padding:14px 20px;margin-bottom:16px}
+.bh-overview-title{font-size:13px;font-weight:700;color:#fff}
+.bh-overview-meta{font-size:11px;color:rgba(255,255,255,.5);margin-top:2px}
+.bh-grade-pills{display:flex;gap:8px;flex-wrap:wrap}
+.bh-grade-mini{display:flex;align-items:center;gap:5px;font-size:12px;color:rgba(255,255,255,.7)}
+.bh-grade-dot{width:22px;height:22px;border-radius:4px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:1.5px solid}
+.grade-A{color:var(--green);border-color:var(--green);background:rgba(10,124,69,.15)}
+.grade-B{color:var(--amber);border-color:var(--amber);background:rgba(180,83,9,.1)}
+.grade-C{color:#d97706;border-color:#d97706;background:rgba(217,119,6,.1)}
+.grade-D{color:var(--red);border-color:var(--red);background:rgba(190,32,32,.1)}
+
+.bh-card{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:16px;background:var(--white);box-shadow:var(--sh)}
+.bh-card-header{background:var(--t1);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.bh-card-header-left{flex:1}
+.bh-branch-name{font-size:16px;font-weight:700;color:#fff}
+.bh-branch-meta{font-size:11px;color:rgba(255,255,255,.45);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+.bh-card-grade-label{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.35);margin-bottom:5px;text-align:center}
+.bh-card-grade{font-family:var(--fi);font-size:30px;font-weight:700;line-height:1;width:48px;height:48px;border-radius:6px;border:2px solid;display:flex;align-items:center;justify-content:center}
+.bh-card-score{font-family:var(--fi);font-size:26px;font-weight:700;color:#fff;line-height:1;text-align:center}
+
+.bh-kpi-strip{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border)}
+.bh-kpi{padding:12px 16px;border-right:1px solid var(--border);background:#fafbfc}
+.bh-kpi:last-child{border-right:none}
+.bh-kpi-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);margin-bottom:4px}
+.bh-kpi-value{font-family:var(--fi);font-size:19px;font-weight:700;color:var(--t1);line-height:1}
+.bh-kpi-value.kpi-green{color:var(--green)}
+.bh-kpi-value.kpi-amber{color:var(--amber)}
+.bh-kpi-value.kpi-red{color:var(--red)}
+.bh-kpi-value.kpi-blue{color:var(--accent)}
+.bh-kpi-sub{font-size:10px;color:var(--t4);margin-top:2px}
+
+.bh-align{padding:14px 18px;border-bottom:1px solid var(--border);background:#f8fafc}
+.pace-section-title{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:12px;font-size:12px;font-weight:700;color:var(--t2)}
+.pace-section-hint{font-size:10px;font-weight:500;color:var(--t4)}
+.pace-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+
+.pace-card{background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.pace-card-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:#f8fafc;border-bottom:1px solid var(--border)}
+.pace-prod-name{font-size:12px;font-weight:700;color:var(--t1)}
+
+.pace-rows{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.pace-row{display:flex;align-items:center;gap:8px}
+.pace-row-drr{opacity:.9}
+.pace-row-label{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t3);width:160px;flex-shrink:0}
+.pace-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.pace-drr-icon{font-size:11px;flex-shrink:0;width:7px;text-align:center}
+.pace-bar-wrap{flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden}
+.pace-bar-fill{height:100%;border-radius:4px;transition:width .5s ease}
+.pace-bar-drr{background:var(--t1);opacity:.5}
+.pace-row-val{font-family:var(--fi);font-size:12px;font-weight:700;color:var(--t2);min-width:52px;text-align:right;white-space:nowrap}
+.pace-drr-val{color:var(--t1) !important}
+.pace-gap{padding:7px 12px;font-size:11px;font-weight:600;border-top:1px solid var(--border);background:#fafbfc}
+
+.bh-prod-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.bh-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.bh-prod-table thead tr{background:#f3f4f6}
+.bh-prod-table th{padding:8px 12px;text-align:right;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);border-bottom:1px solid var(--border);white-space:nowrap}
+.bh-prod-table th:first-child{text-align:left}
+.bh-prod-table td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--t2);text-align:right;vertical-align:middle}
+.bh-prod-table td:first-child{text-align:left}
+.bh-prod-table tbody tr:last-child td{border-bottom:none}
+.bh-prod-table tbody tr:hover td{background:#f8f9fb}
+.bh-prod-name{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--t1)}
+.bh-prod-color{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.bh-mini-bar{display:flex;flex-direction:column;gap:3px;min-width:120px}
+.bh-mini-bg{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.bh-mini-fill{height:100%;border-radius:3px;transition:width .4s}
+.bh-mini-label{font-size:11px;font-weight:600}
+.bh-spark-cell{display:flex;align-items:center;gap:5px}
+.bh-trend-arrow{font-size:11px;font-weight:700}
+.trend-up{color:var(--green)}
+.trend-down{color:var(--red)}
+.trend-flat{color:var(--t4)}
+.bh-forecast{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 9px;border-radius:20px;border:1px solid;white-space:nowrap}
+.fc-done{color:var(--accent);border-color:var(--accent-bd);background:var(--accent-lt)}
+.fc-likely{color:var(--green);border-color:#6ee7b7;background:var(--green-lt)}
+.fc-stretch{color:var(--amber);border-color:#fcd34d;background:var(--amber-lt)}
+.fc-unlikely{color:var(--red);border-color:#fca5a5;background:var(--red-lt)}
+
+.bh-insights{border-top:1px solid var(--border);padding:12px 18px;background:#f8fafc;display:flex;flex-direction:column;gap:5px}
+.bh-insights-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);margin-bottom:4px}
+.bh-insight{display:flex;align-items:flex-start;gap:7px;font-size:12px;color:var(--t2);line-height:1.5;padding:5px 9px;border-radius:6px;border:1px solid transparent}
+.bh-insight.good{background:var(--green-lt);border-color:#6ee7b7;color:#065f38}
+.bh-insight.warn{background:var(--amber-lt);border-color:#fcd34d;color:#78380a}
+.bh-insight.bad{background:var(--red-lt);border-color:#fca5a5;color:#7f1d1d}
+.bh-insight.info{background:var(--accent-lt);border-color:var(--accent-bd);color:#1e3a6e}
+.bh-insight-icon{font-size:13px;flex-shrink:0;margin-top:1px}
+
+/* ── Products tag (4-product Sangeeth style) ── */
+.prod-tag-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.prod-tag{font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.05em;color:#fff}
+
+/* ── Consolidated Summary ── */
+.consol-wrap{background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:24px;box-shadow:var(--sh2)}
+.consol-header{background:linear-gradient(135deg,var(--t1) 0%,#1e293b 100%);padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.consol-header-title{font-family:var(--fi);font-size:17px;font-weight:700;color:#fff}
+.consol-header-meta{font-size:12px;color:rgba(255,255,255,.45);margin-top:3px}
+.consol-kpis{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border)}
+.consol-kpi{padding:16px 20px;border-right:1px solid var(--border);text-align:center}
+.consol-kpi:last-child{border-right:none}
+.consol-kpi-val{font-family:var(--fi);font-size:28px;font-weight:700;color:var(--t1);line-height:1}
+.consol-kpi-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);margin-top:5px}
+.consol-kpi-sub{font-size:11px;color:var(--t4);margin-top:2px}
+
+.consol-prod-section{padding:20px 24px;border-bottom:1px solid var(--border)}
+.consol-prod-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);margin-bottom:14px}
+.consol-prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.consol-prod-card{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.consol-prod-head{padding:10px 14px;display:flex;align-items:center;justify-content:space-between}
+.consol-prod-name{font-size:12px;font-weight:700;color:#fff;display:flex;align-items:center;gap:7px}
+.consol-prod-achieved{font-size:11px;font-weight:700;color:#fff;opacity:.85}
+.consol-prod-body{padding:10px 14px;background:#fafbfc}
+.consol-prod-stat-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--t3);padding:2px 0}
+.consol-prod-stat-row strong{color:var(--t1);font-size:12px}
+.consol-prod-bar-bg{height:6px;background:var(--border);border-radius:3px;margin-top:8px;overflow:hidden}
+.consol-prod-bar-fill{height:100%;border-radius:3px;transition:width .4s}
+
+.consol-outlook{padding:16px 24px;background:#f8fafc}
+.consol-outlook-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);margin-bottom:10px}
+.consol-outlook-grid{display:flex;flex-direction:column;gap:7px}
+.consol-ol-item{display:flex;align-items:flex-start;gap:8px;padding:8px 11px;border-radius:7px;border:1px solid transparent;font-size:12px;line-height:1.5}
+.consol-ol-item.good{background:var(--green-lt);border-color:#6ee7b7;color:#065f38}
+.consol-ol-item.warn{background:var(--amber-lt);border-color:#fcd34d;color:#78380a}
+.consol-ol-item.bad{background:var(--red-lt);border-color:#fca5a5;color:#7f1d1d}
+.consol-ol-item.info{background:var(--accent-lt);border-color:var(--accent-bd);color:#1e3a6e}
+.consol-ol-icon{font-size:14px;flex-shrink:0;margin-top:1px}
+
+/* zero streak */
+.zero-streak{font-size:10px;color:var(--red);font-weight:600;margin-top:2px}
+
+/* ════════════════════════════════
+   MOBILE STYLES (≤ 700px)
+════════════════════════════════ */
+@media(max-width:700px){
+
+  /* Topbar */
+  .topbar{padding:0 14px;height:52px}
+  .logo{font-size:13px;gap:8px}
+  .logo-icon{width:26px;height:26px;font-size:13px}
+  .logo-sub{display:none}
+  .topbar-right{font-size:11px;max-width:110px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Gate */
+  .gate-wrap{padding:20px 14px;align-items:flex-start;padding-top:32px}
+  .gate-card{padding:24px 18px;border-radius:14px}
+  .gate-icon{font-size:2.2rem;margin-bottom:12px}
+  .gate-title{font-size:18px}
+  .gate-sub{font-size:12px;margin-bottom:22px}
+  .company-grid{grid-template-columns:1fr;gap:10px;margin-bottom:20px}
+  .company-btn{padding:18px 14px}
+  .cb-logo{font-size:1.6rem;margin-bottom:6px}
+  .cb-name{font-size:14px}
+  .btn{font-size:13px;height:42px;width:100%;justify-content:center}
+
+  /* Report wrap */
+  .report-wrap{padding:12px 12px 60px}
+
+  /* Report header */
+  .report-header{flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:14px}
+  .rh-left{gap:10px;flex-wrap:wrap}
+  .rh-title{font-size:15px}
+  .rh-sub{font-size:11px}
+  .back-btn{padding:7px 12px;font-size:12px}
+
+  /* Controls */
+  .ctrl-card{padding:14px 14px}
+  .ctrl-row{flex-direction:column;gap:10px}
+  .fg{min-width:unset;width:100%}
+  input,select{font-size:16px;height:44px} /* 16px prevents iOS zoom */
+  .ctrl-row > div[style*="padding-top"]{padding-top:0 !important;width:100%}
+  .ctrl-row .btn-primary{width:100%;justify-content:center}
+
+  /* Branch overview bar */
+  .bh-overview{padding:12px 14px;gap:8px}
+  .bh-overview-title{font-size:12px}
+  .bh-overview-meta{font-size:10px}
+  .bh-grade-dot{width:20px;height:20px;font-size:10px}
+
+  /* Branch card header */
+  .bh-card{margin-bottom:12px;border-radius:8px}
+  .bh-card-header{padding:12px 14px;flex-wrap:wrap;gap:10px}
+  .bh-branch-name{font-size:14px}
+  .bh-branch-meta{font-size:10px;gap:6px}
+  .bh-card-grade{width:40px;height:40px;font-size:24px}
+  .bh-card-score{font-size:22px}
+  .bh-card-grade-label{font-size:8px}
+
+  /* KPI strip — stack to 3 columns */
+  .bh-kpi-strip{grid-template-columns:repeat(3,1fr)}
+  .bh-kpi{padding:10px 10px}
+  .bh-kpi-label{font-size:9px}
+  .bh-kpi-value{font-size:16px}
+  .bh-kpi-sub{font-size:9px}
+
+  /* Alignment / Pace section */
+  .bh-align{padding:10px 12px}
+  .pace-grid{grid-template-columns:1fr}
+  .pace-row-label{width:130px;font-size:10px}
+  .pace-prod-name{font-size:11px}
+
+  /* Product table — show only essential columns */
+  .bh-prod-table{font-size:11.5px}
+  .bh-prod-table th,.bh-prod-table td{padding:8px 8px}
+  /* Hide: Avg Daily/DRR, 7-day trend, Commitment vs DRR on mobile */
+  .bh-prod-table th:nth-child(3),
+  .bh-prod-table td:nth-child(3),
+  .bh-prod-table th:nth-child(4),
+  .bh-prod-table td:nth-child(4),
+  .bh-prod-table th:nth-child(5),
+  .bh-prod-table td:nth-child(5){display:none}
+  .bh-mini-bar{min-width:80px}
+
+  /* Insights */
+  .bh-insights{padding:10px 12px}
+  .bh-insight{font-size:11.5px;padding:5px 8px}
+
+  /* Consolidated — KPI 2 cols */
+  .consol-wrap{margin-bottom:16px;border-radius:8px}
+  .consol-header{padding:14px 16px;gap:10px}
+  .consol-header-title{font-size:14px}
+  .consol-header-meta{font-size:11px}
+  .consol-kpis{grid-template-columns:repeat(2,1fr)}
+  .consol-kpi{padding:14px 14px}
+  .consol-kpi-val{font-size:24px}
+  .consol-kpi-label{font-size:10px}
+
+  /* Consolidated product cards — 1 col */
+  .consol-prod-section{padding:14px 14px}
+  .consol-prod-grid{grid-template-columns:1fr}
+  .consol-prod-card{border-radius:7px}
+
+  /* Consolidated outlook */
+  .consol-outlook{padding:12px 14px}
+  .consol-ol-item{font-size:11.5px;padding:7px 10px}
+
+  /* Toast */
+  #toast{font-size:12px;padding:9px 16px;max-width:90vw;white-space:normal;text-align:center}
+}
+
+/* Extra small (≤ 380px) */
+@media(max-width:380px){
+  .bh-kpi-strip{grid-template-columns:1fr 1fr}
+  .bh-kpi:nth-child(3){border-right:none}
+  .consol-kpis{grid-template-columns:1fr 1fr}
+  .topbar-right{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🏥</div>
+    <div>
+      <div>Branch Health Dashboard</div>
+      <div class="logo-sub">Top Management View</div>
+    </div>
+  </div>
+  <div class="topbar-right" id="topDate"></div>
+</div>
+
+<!-- ── Company Selector Gate ── -->
+<div class="gate-wrap" id="gateWrap">
+  <div class="gate-card">
+    <div class="gate-icon">🏦</div>
+    <div class="gate-title">Select Company</div>
+    <div class="gate-sub">Choose the company to view its branch health report. Each company's data is fetched live from its own backend.</div>
+    <div class="company-grid">
+      <div class="company-btn" id="btnSML" onclick="selectCompany('SML')">
+        <div class="cb-logo">🏢</div>
+        <div class="cb-name">SML</div>
+        <div class="cb-desc">Investment &amp; RD Products</div>
+      </div>
+      <div class="company-btn" id="btnSangeeth" onclick="selectCompany('Sangeeth')">
+        <div class="cb-logo">🌿</div>
+        <div class="cb-name">Sangeeth</div>
+        <div class="cb-desc">Gold Loan, FD, SD &amp; RD</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="proceedBtn" onclick="proceedToReport()" disabled>Continue →</button>
+  </div>
+</div>
+
+<!-- ── Report Area ── -->
+<div class="report-wrap" id="reportWrap">
+  <div class="report-header">
+    <div class="rh-left">
+      <button class="back-btn" onclick="goBack()">← Back</button>
+      <div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="rh-title" id="rhTitle">Branch Health</div>
+          <div class="company-badge" id="companyBadge"></div>
+        </div>
+        <div class="rh-sub" id="rhSub"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="ctrl-card">
+    <div class="ctrl-row">
+      <div class="fg">
+        <label>Branch</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="healthBranch" style="flex:1">
+            <option value="all">— All Branches —</option>
+          </select>
+          <button id="branchRetryBtn" class="btn btn-ghost" onclick="loadBranchList()" style="display:none;flex-shrink:0;padding:0 12px;font-size:12px">↻ Retry</button>
+        </div>
+      </div>
+      <div class="fg">
+        <label>Month</label>
+        <input type="month" id="healthMonth"/>
+      </div>
+      <div style="padding-top:18px;flex-shrink:0">
+        <button class="btn btn-primary" onclick="runHealthReport()">Run Health Check</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="spin-wrap" id="healthSpin" style="display:none"><div class="spinner"></div>Analysing branch health…</div>
+  <div id="healthOut"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  CONFIG — Two companies, two APIs, two product schemas
+// ══════════════════════════════════════════════════════════════
+
+const COMPANIES = {
+  SML: {
+    label: "SML",
+    api: "https://script.google.com/macros/s/AKfycbwlm0vWQ8PWfhikA93gYimNDBjSIWgNVc3JS71hvTyEsT8HngKB00nHChpB-D_Gkj8BkQ/exec",
+    // branches API returns: [{branch, manager, investment, rd}]
+    branchesAction: "branches",
+    getBranchTargets: (b) => ({ in: Number(b.investment || 0), rd: Number(b.rd || 0) }),
+    products: [
+      { key: "in",  label: "Investment", color: "#1a56db" },
+      { key: "rd",  label: "RD",         color: "#0a7c45" },
+    ],
+    // history row fields: in_com, in_ach, rd_com, rd_ach
+    getAch: (row, key) => row[`${key}_ach`],
+    getCom: (row, key) => row[`${key}_com`],
+    historyAction: "branchHistory",
+  },
+  Sangeeth: {
+    label: "Sangeeth",
+    api: "https://script.google.com/macros/s/AKfycbzNV-pUgG3Oi8PqBHu1_Tb33uXR3YiN-NyJWmffv6M2nWGPim_YxvmqaFDHHWFXR4g/exec",
+    // branches API returns: list of branch name strings
+    branchesAction: "branches",
+    getBranchTargets: () => ({}), // Sangeeth targets come from getTargets action per branch
+    products: [
+      { key: "goldLoan", label: "Gold Loan", color: "#d4a017" },
+      { key: "fd",       label: "FD",        color: "#2980b9" },
+      { key: "sd",       label: "SD",        color: "#8e44ad" },
+      { key: "rd",       label: "RD",        color: "#c0392b" },
+    ],
+    // history row fields: c_goldLoan, a_goldLoan, etc.
+    getAch: (row, key) => row[`a_${key}`],
+    getCom: (row, key) => row[`c_${key}`],
+    historyAction: "branchHistory",
+    targetsAction: "getTargets",
+  },
+};
+
+// ── App state ─────────────────────────────────────────────────
+let currentCompany = null;   // "SML" | "Sangeeth"
+let BRANCHES = [];           // loaded branch list
+let selectedCompany = null;  // temp selection in gate
+
+// ── Utilities ─────────────────────────────────────────────────
+const byId  = id => document.getElementById(id);
+const show  = id => byId(id).style.display = "";
+const hide  = id => byId(id).style.display = "none";
+const esc   = s => String(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+const fmt   = n => (n===""||n===null||n===undefined) ? "—" : Number(n).toLocaleString("en-IN");
+const isoToday = () => new Date().toISOString().slice(0,10);
+
+let _tt;
+function toast(msg, type) {
+  const el = byId("toast");
+  el.textContent = msg;
+  el.className = "show " + (type||"");
+  clearTimeout(_tt);
+  _tt = setTimeout(() => el.className = "", 4000);
+}
+
+function cfg() { return COMPANIES[currentCompany]; }
+
+async function apiFetch(company, params) {
+  const url = COMPANIES[company].api + "?" + new URLSearchParams(params).toString();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+
+// Working days helper
+function workingDays(year, month, fromDateStr) {
+  const lastDay = new Date(year, month, 0).getDate();
+  let working = 0, elapsed = 0;
+  for (let d = 1; d <= lastDay; d++) {
+    const dt = new Date(year, month - 1, d);
+    if (dt.getDay() === 0) continue; // exclude Sunday
+    working++;
+    const dStr = dt.toISOString().slice(0, 10);
+    if (dStr <= fromDateStr) elapsed++;
+  }
+  return { working, elapsed, remaining: working - elapsed };
+}
+
+// ══════════════════════════════════════════════════════════════
+//  GATE — Company selection
+// ══════════════════════════════════════════════════════════════
+
+function selectCompany(name) {
+  selectedCompany = name;
+  byId("btnSML").classList.toggle("selected", name === "SML");
+  byId("btnSangeeth").classList.toggle("selected", name === "Sangeeth");
+  byId("proceedBtn").disabled = false;
+}
+
+async function proceedToReport() {
+  if (!selectedCompany) return;
+  currentCompany = selectedCompany;
+  hide("gateWrap");
+  show("reportWrap");
+  byId("reportWrap").style.display = "block";
+
+  // Set company badge
+  const badge = byId("companyBadge");
+  badge.textContent = currentCompany;
+  badge.className = "company-badge " + (currentCompany === "SML" ? "badge-sml" : "badge-sangeeth");
+
+  byId("rhTitle").textContent = "Branch Health Report";
+  byId("rhSub").textContent = COMPANIES[currentCompany].label + " · Live data from Google Sheets";
+
+  // Set default month
+  const now = new Date();
+  byId("healthMonth").value = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0");
+
+  // Load branches
+  await loadBranchList();
+}
+
+function goBack() {
+  hide("reportWrap");
+  show("gateWrap");
+  byId("healthOut").innerHTML = "";
+  byId("healthBranch").innerHTML = '<option value="all">— All Branches —</option>';
+  byId("healthBranch").disabled = false;
+  const retryBtn = byId("branchRetryBtn");
+  if (retryBtn) retryBtn.style.display = "none";
+  BRANCHES = [];
+  currentCompany = null;
+}
+
+async function loadBranchList() {
+  const sel = byId("healthBranch");
+  sel.innerHTML = '<option value="">Loading branches…</option>';
+  sel.disabled = true;
+
+  // timeout wrapper
+  const fetchWithTimeout = (company, params, ms=15000) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    const url = COMPANIES[company].api + "?" + new URLSearchParams(params).toString();
+    return fetch(url, { signal: controller.signal })
+      .then(r => { clearTimeout(timer); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .catch(e => { clearTimeout(timer); throw e; });
+  };
+
+  try {
+    const res = await fetchWithTimeout(currentCompany, { action: cfg().branchesAction });
+    if (!Array.isArray(res)) throw new Error("Unexpected response format");
+
+    if (currentCompany === "SML") {
+      BRANCHES = res;
+    } else {
+      BRANCHES = res.map(b => typeof b === "string" ? { branch: b, manager: "" } : b);
+    }
+
+    if (BRANCHES.length === 0) throw new Error("No branches returned");
+
+    const opts = BRANCHES.map(b => `<option value="${esc(b.branch)}">${esc(b.branch)}</option>`).join("");
+    sel.innerHTML = '<option value="all">— All Branches —</option>' + opts;
+    sel.disabled = false;
+    const retryBtn = byId("branchRetryBtn");
+    if (retryBtn) retryBtn.style.display = "none";
+  } catch(err) {
+    const errMsg = err.name === "AbortError" ? "Request timed out" : err.message;
+    sel.innerHTML = `<option value="">⚠ Failed to load</option>`;
+    sel.disabled = false;
+    // Show inline retry
+    const ctrl = byId("branchRetryBtn");
+    if (ctrl) ctrl.style.display = "inline-flex";
+    toast("Could not load branches: " + errMsg, "err");
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  HEALTH REPORT — Main loader
+// ══════════════════════════════════════════════════════════════
+
+async function runHealthReport() {
+  const branchSel = byId("healthBranch").value;
+  const month     = byId("healthMonth").value;
+  const out       = byId("healthOut");
+
+  if (!month) return toast("Please select a month.", "err");
+
+  out.innerHTML = "";
+  show("healthSpin");
+
+  const [yr, mo] = month.split("-").map(Number);
+  const lastDay  = new Date(yr, mo, 0).getDate();
+  const from     = month + "-01";
+  const to       = month + "-" + String(lastDay).padStart(2, "0");
+  const today    = isoToday();
+  const refDate  = today.startsWith(month) ? today : to;
+  const { working: totalWD, elapsed, remaining: remDays } = workingDays(yr, mo, refDate);
+  const monthName = new Date(yr, mo - 1, 1).toLocaleString("en-IN", { month: "long", year: "numeric" });
+
+  try {
+    const targetBranches = (branchSel === "all" || branchSel === "")
+      ? BRANCHES
+      : BRANCHES.filter(b => b.branch === branchSel);
+
+    if (!targetBranches.length) { hide("healthSpin"); return toast("No branches found.", "err"); }
+
+    let histResults;
+
+    if (currentCompany === "SML") {
+      // SML: fetch branchHistory, targets come from BRANCHES cache
+      histResults = await Promise.all(
+        targetBranches.map(b =>
+          apiFetch("SML", { action: cfg().historyAction, branch: b.branch, from, to })
+            .then(rows => ({
+              branch: b.branch, manager: b.manager,
+              targets: { in: Number(b.investment||0), rd: Number(b.rd||0) },
+              rows: Array.isArray(rows) ? rows : []
+            }))
+            .catch(() => ({ branch: b.branch, manager: b.manager, targets: { in: 0, rd: 0 }, rows: [] }))
+        )
+      );
+    } else {
+      // Sangeeth: fetch branchHistory + getTargets per branch in parallel
+      histResults = await Promise.all(
+        targetBranches.map(async b => {
+          const [rows, tgts] = await Promise.all([
+            apiFetch("Sangeeth", { action: cfg().historyAction, branch: b.branch, from, to })
+              .then(r => Array.isArray(r) ? r : [])
+              .catch(() => []),
+            apiFetch("Sangeeth", { action: cfg().targetsAction, branch: b.branch, date: today })
+              .then(r => r || {})
+              .catch(() => ({}))
+          ]);
+          const targets = {};
+          cfg().products.forEach(p => {
+            // getTargets returns monthly_goldLoan, remaining_goldLoan etc.
+            targets[p.key] = Number(tgts[`monthly_${p.key}`] || 0);
+          });
+          return { branch: b.branch, manager: b.manager || tgts.branchHead || "", targets, rows };
+        })
+      );
+    }
+
+    hide("healthSpin");
+
+    const gradeCounts = { A: 0, B: 0, C: 0, D: 0 };
+    const cards = histResults.map(res => buildHealthCard(res, remDays, totalWD, elapsed, monthName, gradeCounts));
+
+    const gradeHtml = ["A","B","C","D"]
+      .filter(g => gradeCounts[g] > 0)
+      .map(g => `<div class="bh-grade-mini"><div class="bh-grade-dot grade-${g}">${g}</div><span>${gradeCounts[g]}</span></div>`)
+      .join("");
+
+    const isAll = (branchSel === "all" || branchSel === "");
+    const consolidatedHtml = isAll ? buildConsolidatedView(histResults, remDays, totalWD, elapsed, monthName) : "";
+
+    out.innerHTML = `
+      ${consolidatedHtml}
+      <div class="bh-overview">
+        <div>
+          <div class="bh-overview-title">Branch Health — ${monthName}</div>
+          <div class="bh-overview-meta">${histResults.length} branch(es) · ${totalWD} working days · ${remDays} remaining · ${currentCompany}</div>
+        </div>
+        <div class="bh-grade-pills">${gradeHtml}</div>
+      </div>
+      ${cards.join("")}`;
+
+  } catch(err) {
+    hide("healthSpin");
+    out.innerHTML = `<div style="padding:18px;color:var(--red);font-size:13px;font-weight:600">⚠ Error: ${esc(err.message)}</div>`;
+    toast("Error: " + err.message, "err");
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  BUILD HEALTH CARD (works for both companies)
+// ══════════════════════════════════════════════════════════════
+
+function buildHealthCard(res, remDays, totalWD, elapsed, monthName, gradeCounts) {
+  const { branch, manager, targets, rows } = res;
+  const products = cfg().products;
+  const getAch   = cfg().getAch;
+  const getCom   = cfg().getCom;
+
+  // Separate evening (achievement) and morning (commitment) rows
+  const eveningRows = rows.filter(r => products.some(p => {
+    const v = getAch(r, p.key);
+    return v !== "" && v !== undefined && v !== null;
+  }));
+  const morningRows = rows.filter(r => products.some(p => {
+    const v = getCom(r, p.key);
+    return v !== "" && v !== undefined && v !== null;
+  }));
+  eveningRows.sort((a,b) => (a.date||"").localeCompare(b.date||""));
+  morningRows.sort((a,b) => (a.date||"").localeCompare(b.date||""));
+
+  // Per-product data
+  const PD = {};
+  products.forEach(p => {
+    const tgt = Number(targets[p.key] || 0);
+
+    const achVals = eveningRows.map(r => { const v = getAch(r, p.key); return v !== "" && v !== null && v !== undefined ? Number(v) : 0; });
+    const comVals = morningRows.map(r => { const v = getCom(r, p.key); return v !== "" && v !== null && v !== undefined ? Number(v) : 0; });
+
+    const totalAch = achVals.reduce((s,v) => s+v, 0);
+    const totalCom = comVals.reduce((s,v) => s+v, 0);
+    const avgAch   = achVals.length ? totalAch / achVals.length : 0;
+    const avgCom   = comVals.length ? totalCom / comVals.length : 0;
+
+    const rem  = tgt > 0 ? Math.max(0, tgt - totalAch) : 0;
+    const drr  = (tgt > 0 && remDays > 0) ? Math.ceil(rem / remDays) : 0;
+    const pct  = tgt > 0 ? Math.min(100, Math.round(totalAch / tgt * 100)) : 0;
+
+    const zeroDays = achVals.filter(v => v === 0).length;
+
+    const recent = achVals.slice(-3);
+    const prior  = achVals.slice(-6, -3);
+    const rAvg   = recent.length ? recent.reduce((a,b) => a+b, 0) / recent.length : 0;
+    const pAvg   = prior.length  ? prior.reduce((a,b) => a+b, 0)  / prior.length  : rAvg;
+    const trend  = pAvg === 0 ? "flat" : rAvg > pAvg*1.05 ? "up" : rAvg < pAvg*0.95 ? "down" : "flat";
+
+    const alignPct     = drr > 0 ? Math.round(avgCom / drr * 100) : 0;
+    const deliveryPct  = totalCom > 0 ? Math.round(totalAch / totalCom * 100) : 0;
+    const forecastRate = recent.length ? rAvg * 0.6 + avgAch * 0.4 : avgAch;
+    const projTotal    = totalAch + forecastRate * remDays;
+    const projPct      = tgt > 0 ? Math.round(projTotal / tgt * 100) : 0;
+
+    // continuous zero streak (from most recent day backwards)
+    let streak = 0;
+    for (let i = achVals.length - 1; i >= 0; i--) {
+      if (achVals[i] === 0) streak++;
+      else break;
+    }
+
+    PD[p.key] = { tgt, rem, totalAch, totalCom, avgAch, avgCom, drr, pct, zeroDays, streak, trend, alignPct, deliveryPct, achVals, comVals, projPct, forecastRate };
+  });
+
+  // ── Health Score ──────────────────────────────────────────
+  const prodsWithTgt  = products.filter(p => PD[p.key].tgt > 0);
+  const avgPct        = prodsWithTgt.length ? prodsWithTgt.reduce((s,p) => s+PD[p.key].pct, 0) / prodsWithTgt.length : 0;
+  const avgAlign      = products.reduce((s,p) => s+Math.min(100,PD[p.key].alignPct), 0) / products.length;
+  const avgDelivery   = products.reduce((s,p) => s+Math.min(100,PD[p.key].deliveryPct), 0) / products.length;
+  const zeroPenalty   = products.reduce((s,p) => {
+    const z = eveningRows.length ? PD[p.key].zeroDays / eveningRows.length : 0;
+    return s + z * 100;
+  }, 0) / products.length;
+  const trendBonus    = products.filter(p => PD[p.key].trend === "up").length * 3;
+  const reportRate    = elapsed > 0 ? Math.round(eveningRows.length / elapsed * 100) : 0;
+
+  const allAch = products.flatMap(p => PD[p.key].achVals.filter(v => v > 0));
+  const mean   = allAch.length ? allAch.reduce((a,b) => a+b, 0) / allAch.length : 0;
+  const cv     = mean > 0 ? Math.sqrt(allAch.reduce((s,v) => s + Math.pow(v-mean, 2), 0) / allAch.length) / mean : 1;
+  const consistScore = Math.max(0, 100 - cv * 60);
+
+  const score = Math.min(99, Math.max(1, Math.round(
+    avgPct       * 0.38 +
+    avgAlign     * 0.20 +
+    avgDelivery  * 0.17 +
+    consistScore * 0.15 +
+    Math.max(0, 100 - zeroPenalty) * 0.10 +
+    trendBonus
+  )));
+
+  const grade = score >= 80 ? "A" : score >= 60 ? "B" : score >= 40 ? "C" : "D";
+  gradeCounts[grade]++;
+
+  // ── KPI Strip ──────────────────────────────────────────────
+  const overallCom     = products.reduce((s,p) => s+PD[p.key].totalCom, 0);
+  const overallAch     = products.reduce((s,p) => s+PD[p.key].totalAch, 0);
+  const overallDelRate = overallCom > 0 ? Math.round(overallAch / overallCom * 100) : 0;
+  const totalZeroDays  = products.reduce((s,p) => s+PD[p.key].zeroDays, 0);
+  const onTrack        = prodsWithTgt.filter(p => PD[p.key].projPct >= 90).length;
+  const kpiColor       = (v,g,w) => v>=g?"kpi-green":v>=w?"kpi-amber":"kpi-red";
+
+  const kpiHtml = `
+    <div class="bh-kpi-strip">
+      <div class="bh-kpi">
+        <div class="bh-kpi-label">Health Score</div>
+        <div class="bh-kpi-value ${kpiColor(score,80,55)}">${score}</div>
+        <div class="bh-kpi-sub">out of 100</div>
+      </div>
+      <div class="bh-kpi">
+        <div class="bh-kpi-label">Reporting Rate</div>
+        <div class="bh-kpi-value ${kpiColor(reportRate,90,70)}">${reportRate}%</div>
+        <div class="bh-kpi-sub">${eveningRows.length} of ${elapsed} days</div>
+      </div>
+      <div class="bh-kpi">
+        <div class="bh-kpi-label">Products on Track</div>
+        <div class="bh-kpi-value kpi-blue">${onTrack}/${prodsWithTgt.length}</div>
+        <div class="bh-kpi-sub">forecast ≥ 90% of target</div>
+      </div>
+    </div>`;
+
+  // ── Daily Pace Section ─────────────────────────────────────
+  let paceCards = "";
+  products.forEach(p => {
+    const d = PD[p.key];
+    if (!d.avgCom && !d.drr && !d.avgAch) return;
+
+    const achCol  = d.avgAch >= d.drr * 0.9 ? "var(--green)" : d.avgAch >= d.drr * 0.6 ? "var(--amber)" : "var(--red)";
+    const comCol  = d.avgCom >= d.drr * 0.9 ? "var(--green)" : d.avgCom >= d.drr * 0.6 ? "var(--amber)" : "var(--red)";
+
+    // Status label for achievement vs DRR
+    const achStatus = !d.drr ? "" : d.avgAch >= d.drr
+      ? `<span style="color:var(--green);font-size:10px;font-weight:700">✓ On Pace</span>`
+      : `<span style="color:var(--red);font-size:10px;font-weight:700">✗ Behind</span>`;
+
+    // Gap message
+    let gapMsg = "";
+    if (d.drr > 0) {
+      const gap = d.drr - d.avgAch;
+      if (gap > 0)      gapMsg = `<span style="color:var(--red)">▼ ${fmt(Math.round(gap))} short of daily need</span>`;
+      else if (gap < 0) gapMsg = `<span style="color:var(--green)">▲ ${fmt(Math.round(-gap))} ahead of daily need</span>`;
+      else              gapMsg = `<span style="color:var(--green)">Exactly at daily need</span>`;
+    }
+
+    // Mini visual gauge — three labelled bars stacked with % of DRR or of max
+    const maxV  = Math.max(d.avgCom, d.drr, d.avgAch, 1);
+    const aPct  = Math.min(100, (d.avgAch / maxV) * 100);
+    const cPct  = Math.min(100, (d.avgCom / maxV) * 100);
+    const dPct  = d.drr > 0 ? Math.min(100, (d.drr  / maxV) * 100) : 0;
+
+    paceCards += `
+      <div class="pace-card">
+        <div class="pace-card-head" style="border-left:3px solid ${p.color}">
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="bh-prod-color" style="background:${p.color}"></div>
+            <span class="pace-prod-name">${p.label}</span>
+          </div>
+          ${achStatus}
+        </div>
+
+        <div class="pace-rows">
+
+          <!-- Achievement -->
+          <div class="pace-row">
+            <div class="pace-row-label">
+              <span class="pace-dot" style="background:${achCol}"></span>
+              <span>Avg Daily Achievement</span>
+            </div>
+            <div class="pace-bar-wrap">
+              <div class="pace-bar-fill" style="width:${aPct.toFixed(1)}%;background:${achCol}"></div>
+            </div>
+            <div class="pace-row-val" style="color:${achCol}">${fmt(Math.round(d.avgAch))}</div>
+          </div>
+
+          <!-- Commitment -->
+          <div class="pace-row">
+            <div class="pace-row-label">
+              <span class="pace-dot" style="background:${comCol};opacity:.6"></span>
+              <span>Avg Daily Commitment</span>
+            </div>
+            <div class="pace-bar-wrap">
+              <div class="pace-bar-fill" style="width:${cPct.toFixed(1)}%;background:${comCol};opacity:.45"></div>
+            </div>
+            <div class="pace-row-val" style="color:var(--t2)">${fmt(Math.round(d.avgCom))}</div>
+          </div>
+
+          <!-- DRR -->
+          ${d.drr > 0 ? `
+          <div class="pace-row pace-row-drr">
+            <div class="pace-row-label">
+              <span class="pace-drr-icon">🎯</span>
+              <span>Daily Need to Hit Target</span>
+            </div>
+            <div class="pace-bar-wrap">
+              <div class="pace-bar-fill pace-bar-drr" style="width:${dPct.toFixed(1)}%"></div>
+            </div>
+            <div class="pace-row-val pace-drr-val">${fmt(d.drr)}</div>
+          </div>` : ""}
+
+        </div>
+
+        ${gapMsg ? `<div class="pace-gap">${gapMsg}</div>` : ""}
+      </div>`;
+  });
+
+  const alignHtml = paceCards ? `
+    <div class="bh-align">
+      <div class="pace-section-title">
+        <span>📊 Daily Pace — How is this branch moving each day?</span>
+        <span class="pace-section-hint">Numbers show daily averages for this month</span>
+      </div>
+      <div class="pace-grid">${paceCards}</div>
+    </div>` : "";
+
+  // ── Sparkline helper ───────────────────────────────────────
+  function sparklineSvg(vals, color) {
+    if (!vals || !vals.length) return `<svg width="52" height="18"></svg>`;
+    const max = Math.max(...vals, 1);
+    const pts = vals.map((v,i) => {
+      const x = vals.length===1 ? 26 : (i/(vals.length-1))*50+1;
+      const y = 16-(v/max)*14;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    const lx = vals.length===1 ? 26 : 51;
+    const ly = 16-(vals[vals.length-1]/max)*14;
+    return `<svg width="52" height="18" viewBox="0 0 52 18" style="display:block">
+      <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="2.2" fill="${color}"/>
+    </svg>`;
+  }
+
+  // ── Product table ──────────────────────────────────────────
+  let prodRows = "";
+  products.forEach(p => {
+    const d = PD[p.key];
+    const barColor   = d.pct>=80?"var(--green)":d.pct>=50?"var(--amber)":"var(--red)";
+    const trendArrow = d.trend==="up"?"▲":d.trend==="down"?"▼":"→";
+    const trendCls   = d.trend==="up"?"trend-up":d.trend==="down"?"trend-down":"trend-flat";
+    const fcCls = d.pct>=100?"fc-done":d.projPct>=85?"fc-likely":d.projPct>=70?"fc-stretch":"fc-unlikely";
+    const fcTxt = d.pct>=100?"✓ Achieved":d.tgt===0?"No Target":`~${Math.min(d.projPct,999)}% EOM`;
+    const alignTxt   = d.drr>0?`${d.alignPct}% of DRR`:d.avgCom>0?`${fmt(Math.round(d.avgCom))}/day`:"—";
+    const alignColor = d.alignPct>=90?"var(--green)":d.alignPct>=60?"var(--amber)":"var(--red)";
+
+    prodRows += `<tr>
+      <td><div class="bh-prod-name"><div class="bh-prod-color" style="background:${p.color}"></div>${p.label}</div></td>
+      <td>
+        <div class="bh-mini-bar">
+          <div class="bh-mini-bg"><div class="bh-mini-fill" style="width:${d.pct}%;background:${barColor}"></div></div>
+          <div class="bh-mini-label" style="color:${barColor}">${fmt(d.totalAch)}${d.tgt?` / ${fmt(d.tgt)} (${d.pct}%)`:" (no target)"}</div>
+        </div>
+      </td>
+      <td style="font-size:12px"><strong style="color:var(--accent)">${fmt(Math.round(d.avgAch))}</strong>/day${d.drr?`<div style="font-size:10px;color:var(--t4)">DRR: ${fmt(d.drr)}</div>`:""}
+      </td>
+      <td>
+        <div class="bh-spark-cell">
+          ${sparklineSvg(d.achVals.slice(-7), p.color)}
+          <span class="bh-trend-arrow ${trendCls}">${trendArrow}</span>
+        </div>
+      </td>
+      <td style="font-size:12px;font-weight:600;color:${alignColor}">${alignTxt}</td>
+      <td>${d.zeroDays>0
+        ? `<span style="color:var(--red);font-weight:700;font-size:12px">${d.zeroDays}d</span>${d.streak>=2?`<div class="zero-streak">🔴 ${d.streak}-day streak</div>`:""}`
+        : `<span style="color:var(--green);font-size:12px">✓ 0</span>`
+      }</td>
+      <td><span class="bh-forecast ${fcCls}">${fcTxt}</span></td>
+    </tr>`;
+  });
+
+  const prodTableHtml = `
+    <div class="bh-table-wrap">
+      <table class="bh-prod-table">
+        <thead><tr>
+          <th>Product</th>
+          <th>Target vs Achievement</th>
+          <th>Avg Daily / DRR</th>
+          <th>7-Day Trend</th>
+          <th>Commitment vs DRR</th>
+          <th>Zero Days</th>
+          <th>EOM Forecast</th>
+        </tr></thead>
+        <tbody>${prodRows}</tbody>
+      </table>
+    </div>`;
+
+  // ── Insights ───────────────────────────────────────────────
+  const insights = [];
+
+  products.forEach(p => {
+    const d = PD[p.key];
+    if (!d.tgt) return;
+    if (d.pct >= 100)
+      insights.push({ type:"good", icon:"🏆", text:`${p.label} target fully achieved — ${fmt(d.totalAch)} of ${fmt(d.tgt)} (${d.pct}%).` });
+    else if (d.pct >= 80 && d.trend === "up")
+      insights.push({ type:"good", icon:"📈", text:`${p.label} strong at ${d.pct}% with positive momentum. Needs ${fmt(d.rem)} more to close.` });
+    else if (d.pct < 30 && elapsed > 5)
+      insights.push({ type:"bad", icon:"🚨", text:`${p.label} critically behind at ${d.pct}%. Requires DRR of ${fmt(d.drr)}/day to recover.` });
+    else if (d.pct < 60 && remDays < 5)
+      insights.push({ type:"bad", icon:"⏰", text:`${p.label} at ${d.pct}% with only ${remDays} days left. Very unlikely to recover.` });
+  });
+
+  products.forEach(p => {
+    const d = PD[p.key];
+    if (!d.avgCom) return;
+    if (d.drr > 0 && d.alignPct < 60)
+      insights.push({ type:"warn", icon:"⚠️", text:`${p.label} commitments avg ${fmt(Math.round(d.avgCom))}/day — only ${d.alignPct}% of DRR requirement (${fmt(d.drr)}). Under-committing.` });
+    else if (d.drr > 0 && d.alignPct >= 100)
+      insights.push({ type:"good", icon:"🎯", text:`${p.label} commitment aligns with DRR — committing at ${d.alignPct}% of required pace.` });
+  });
+
+  products.forEach(p => {
+    const d = PD[p.key];
+    if (!d.totalCom) return;
+    if (d.deliveryPct >= 110)
+      insights.push({ type:"good", icon:"💪", text:`${p.label} over-delivers on commitments — delivery rate ${d.deliveryPct}%.` });
+    else if (d.deliveryPct < 60)
+      insights.push({ type:"bad", icon:"📉", text:`${p.label} delivers only ${d.deliveryPct}% of committed amounts. Commitment discipline is low.` });
+  });
+
+  products.forEach(p => {
+    const d = PD[p.key];
+    if (d.zeroDays >= 3)
+      insights.push({ type:"bad", icon:"🔴", text:`${p.label} has ${d.zeroDays} zero-achievement days this month (${eveningRows.length>0?Math.round(d.zeroDays/eveningRows.length*100):0}% of reporting days).` });
+  });
+
+  const upProds   = products.filter(p => PD[p.key].trend === "up").map(p => p.label);
+  const downProds = products.filter(p => PD[p.key].trend === "down").map(p => p.label);
+  if (upProds.length)   insights.push({ type:"good", icon:"📈", text:`Positive momentum (last 3 days) in: ${upProds.join(", ")}.` });
+  if (downProds.length) insights.push({ type:"warn", icon:"📉", text:`Declining trend (last 3 days) in: ${downProds.join(", ")}.` });
+
+  if (remDays > 0) {
+    const likely   = prodsWithTgt.filter(p => PD[p.key].projPct >= 90).map(p => p.label);
+    const stretch  = prodsWithTgt.filter(p => PD[p.key].projPct >= 70 && PD[p.key].projPct < 90).map(p => p.label);
+    const unlikely = prodsWithTgt.filter(p => PD[p.key].projPct < 70).map(p => p.label);
+    if (likely.length)   insights.push({ type:"info",  icon:"🔮", text:`Forecast: ${likely.join(", ")} on track to meet target by month-end.` });
+    if (stretch.length)  insights.push({ type:"warn",  icon:"🎲", text:`Forecast: ${stretch.join(", ")} will need a push to close the month.` });
+    if (unlikely.length) insights.push({ type:"bad",   icon:"❌", text:`Forecast: ${unlikely.join(", ")} unlikely to meet target without significant intervention.` });
+  }
+
+  if (cv < 0.3 && mean > 0)
+    insights.push({ type:"good", icon:"📊", text:`Consistent performer — low daily variance (CV: ${Math.round(cv*100)}%). Reliable execution.` });
+  else if (cv > 0.8 && mean > 0)
+    insights.push({ type:"warn", icon:"🎢", text:`Volatile performance — high daily variance (CV: ${Math.round(cv*100)}%). Output is irregular.` });
+
+  if (reportRate < 70 && elapsed > 2)
+    insights.push({ type:"bad",  icon:"📋", text:`Low reporting rate: ${eveningRows.length}/${elapsed} days submitted (${reportRate}%). Missing data may hide real performance.` });
+  else if (reportRate >= 95 && elapsed > 2)
+    insights.push({ type:"good", icon:"📋", text:`Excellent reporting discipline — ${eveningRows.length}/${elapsed} working days submitted (${reportRate}%).` });
+
+  const insightsHtml = insights.length ? `
+    <div class="bh-insights">
+      <div class="bh-insights-label">Insights &amp; Recommendations</div>
+      ${insights.slice(0,9).map(i => `
+        <div class="bh-insight ${i.type}">
+          <span class="bh-insight-icon">${i.icon}</span>
+          <span>${i.text}</span>
+        </div>`).join("")}
+    </div>` : "";
+
+  // ── Product tags for header ────────────────────────────────
+  const prodTags = products.map(p => `<span class="prod-tag" style="background:${p.color}">${p.label}</span>`).join("");
+
+  // ── Assemble card ──────────────────────────────────────────
+  return `
+    <div class="bh-card">
+      <div class="bh-card-header">
+        <div class="bh-card-header-left">
+          <div class="bh-branch-name">${esc(branch)}</div>
+          <div class="bh-branch-meta">
+            <span>👤 ${esc(manager||"—")}</span>
+            <span>📅 ${eveningRows.length} reporting day(s)</span>
+            <span>🗓 ${monthName}</span>
+            <span>${remDays} days remaining</span>
+          </div>
+          <div class="prod-tag-row" style="margin-top:6px">${prodTags}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;flex-shrink:0">
+          <div>
+            <div class="bh-card-grade-label">Grade</div>
+            <div class="bh-card-grade grade-${grade}">${grade}</div>
+          </div>
+          <div style="text-align:center">
+            <div class="bh-card-grade-label">Score</div>
+            <div class="bh-card-score">${score}</div>
+          </div>
+        </div>
+      </div>
+      ${kpiHtml}
+      ${prodTableHtml}
+      ${alignHtml}
+      ${insightsHtml}
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CONSOLIDATED VIEW (All Branches)
+// ══════════════════════════════════════════════════════════════
+
+function buildConsolidatedView(histResults, remDays, totalWD, elapsed, monthName) {
+  const products  = cfg().products;
+  const getAch    = cfg().getAch;
+  const getCom    = cfg().getCom;
+  const totalBranches = histResults.length;
+
+  // Per-product aggregates across all branches
+  const PA = {};
+  products.forEach(p => {
+    PA[p.key] = {
+      totalAch: 0, totalTgt: 0,
+      branchesWithTgt: 0, branchesAchieved: 0,
+      avgPcts: [],       // per-branch pct
+      allAchVals: [],
+    };
+  });
+
+  let totalScore = 0, totalReport = 0;
+  const gradeMap = { A:0, B:0, C:0, D:0 };
+
+  histResults.forEach(res => {
+    const { targets, rows } = res;
+    const eveningRows = rows.filter(r => products.some(p => {
+      const v = getAch(r, p.key);
+      return v !== "" && v !== undefined && v !== null;
+    }));
+    eveningRows.sort((a,b) => (a.date||"").localeCompare(b.date||""));
+
+    // quick score estimate per branch for grade tally
+    let branchPcts = [];
+    products.forEach(p => {
+      const tgt = Number(targets[p.key] || 0);
+      const achVals = eveningRows.map(r => { const v = getAch(r, p.key); return v !== "" && v !== null && v !== undefined ? Number(v) : 0; });
+      const totalAch = achVals.reduce((s,v) => s+v, 0);
+      const pct = tgt > 0 ? Math.min(100, Math.round(totalAch / tgt * 100)) : 0;
+
+      PA[p.key].totalAch += totalAch;
+      PA[p.key].allAchVals.push(...achVals);
+      if (tgt > 0) {
+        PA[p.key].totalTgt += tgt;
+        PA[p.key].branchesWithTgt++;
+        PA[p.key].avgPcts.push(pct);
+        if (pct >= 100) PA[p.key].branchesAchieved++;
+      }
+      if (tgt > 0) branchPcts.push(pct);
+    });
+
+    const repRate = elapsed > 0 ? eveningRows.length / elapsed * 100 : 0;
+    totalReport += repRate;
+
+    // quick grade
+    const avg = branchPcts.length ? branchPcts.reduce((a,b) => a+b,0)/branchPcts.length : 0;
+    const sc = Math.min(99, Math.max(1, Math.round(avg * 0.55 + repRate * 0.15 + 30)));
+    totalScore += sc;
+    const g = sc >= 80 ? "A" : sc >= 60 ? "B" : sc >= 40 ? "C" : "D";
+    gradeMap[g]++;
+  });
+
+  const avgScore  = Math.round(totalScore / totalBranches);
+  const avgReport = Math.round(totalReport / totalBranches);
+
+  // Grade pills
+  const gradePills = ["A","B","C","D"].filter(g => gradeMap[g] > 0)
+    .map(g => `<div class="bh-grade-mini"><div class="bh-grade-dot grade-${g}">${g}</div><span>${gradeMap[g]} branch${gradeMap[g]>1?"es":""}</span></div>`)
+    .join("");
+
+  // KPI row
+  const kpiColor = (v,g,w) => v>=g?"kpi-green":v>=w?"kpi-amber":"kpi-red";
+  const kpiHtml = `
+    <div class="consol-kpis">
+      <div class="consol-kpi">
+        <div class="consol-kpi-val">${totalBranches}</div>
+        <div class="consol-kpi-label">Total Branches</div>
+        <div class="consol-kpi-sub">in this report</div>
+      </div>
+      <div class="consol-kpi">
+        <div class="consol-kpi-val" style="color:var(--green)">${gradeMap.A}</div>
+        <div class="consol-kpi-label">Grade A Branches</div>
+        <div class="consol-kpi-sub">score ≥ 80</div>
+      </div>
+      <div class="consol-kpi">
+        <div class="consol-kpi-val" style="color:${avgScore>=70?"var(--green)":avgScore>=50?"var(--amber)":"var(--red)"}">${avgScore}</div>
+        <div class="consol-kpi-label">Avg Health Score</div>
+        <div class="consol-kpi-sub">across all branches</div>
+      </div>
+      <div class="consol-kpi">
+        <div class="consol-kpi-val" style="color:${avgReport>=80?"var(--green)":avgReport>=60?"var(--amber)":"var(--red)"}">${avgReport}%</div>
+        <div class="consol-kpi-label">Avg Reporting Rate</div>
+        <div class="consol-kpi-sub">days submitted</div>
+      </div>
+    </div>`;
+
+  // Product-wise target achievement cards
+  const prodCards = products.map(p => {
+    const d = PA[p.key];
+    const overallPct = d.totalTgt > 0 ? Math.min(100, Math.round(d.totalAch / d.totalTgt * 100)) : 0;
+    const avgBranchPct = d.avgPcts.length ? Math.round(d.avgPcts.reduce((a,b)=>a+b,0)/d.avgPcts.length) : 0;
+    const barColor = overallPct>=80?"var(--green)":overallPct>=50?"var(--amber)":"var(--red)";
+    return `
+      <div class="consol-prod-card">
+        <div class="consol-prod-head" style="background:${p.color}">
+          <div class="consol-prod-name">
+            <div class="bh-prod-color" style="background:rgba(255,255,255,.4);border:1.5px solid rgba(255,255,255,.6)"></div>
+            ${p.label}
+          </div>
+          <div class="consol-prod-achieved">${d.branchesAchieved}/${d.branchesWithTgt} hit target</div>
+        </div>
+        <div class="consol-prod-body">
+          <div class="consol-prod-stat-row"><span>Total Achievement</span><strong>${fmt(d.totalAch)}</strong></div>
+          <div class="consol-prod-stat-row"><span>Total Target</span><strong>${d.totalTgt ? fmt(d.totalTgt) : "—"}</strong></div>
+          <div class="consol-prod-stat-row"><span>Avg Branch %</span><strong style="color:${barColor}">${avgBranchPct}%</strong></div>
+          <div class="consol-prod-bar-bg"><div class="consol-prod-bar-fill" style="width:${overallPct}%;background:${barColor}"></div></div>
+          <div style="font-size:10px;color:var(--t4);margin-top:4px;text-align:right">${overallPct}% of combined target</div>
+        </div>
+      </div>`;
+  }).join("");
+
+  // General outlook bullets
+  const outlook = [];
+  const topGrade = gradeMap.A + gradeMap.B;
+  const bottomGrade = gradeMap.C + gradeMap.D;
+
+  // Collect branch names per grade
+  const gradeNames = { A:[], B:[], C:[], D:[] };
+  histResults.forEach(res => {
+    const { branch, targets, rows } = res;
+    const eveningRows = rows.filter(r => products.some(p => {
+      const v = getAch(r, p.key);
+      return v !== "" && v !== undefined && v !== null;
+    }));
+    let branchPcts = [];
+    products.forEach(p => {
+      const tgt = Number(targets[p.key] || 0);
+      if (!tgt) return;
+      const achVals = eveningRows.map(r => { const v = getAch(r, p.key); return v !== "" && v !== null && v !== undefined ? Number(v) : 0; });
+      const totalAch = achVals.reduce((s,v) => s+v, 0);
+      branchPcts.push(Math.min(100, Math.round(totalAch / tgt * 100)));
+    });
+    const repRate = elapsed > 0 ? eveningRows.length / elapsed * 100 : 0;
+    const avg = branchPcts.length ? branchPcts.reduce((a,b) => a+b,0)/branchPcts.length : 0;
+    const sc = Math.min(99, Math.max(1, Math.round(avg * 0.55 + repRate * 0.15 + 30)));
+    const g = sc >= 80 ? "A" : sc >= 60 ? "B" : sc >= 40 ? "C" : "D";
+    gradeNames[g].push(branch);
+  });
+
+  // Collect branch names per product: achieved vs not achieved, poor reporters
+  const prodBranchNames = {};
+  const poorReporters = [], goodReporters = [];
+  products.forEach(p => { prodBranchNames[p.key] = { achieved:[], notAchieved:[] }; });
+
+  histResults.forEach(res => {
+    const { branch, targets, rows } = res;
+    const eveningRows = rows.filter(r => products.some(p => {
+      const v = getAch(r, p.key);
+      return v !== "" && v !== undefined && v !== null;
+    }));
+    eveningRows.sort((a,b) => (a.date||"").localeCompare(b.date||""));
+    const repRate = elapsed > 0 ? Math.round(eveningRows.length / elapsed * 100) : 0;
+    if (repRate >= 90 && elapsed > 2) goodReporters.push(branch);
+    else if (repRate < 70 && elapsed > 2) poorReporters.push(branch);
+
+    products.forEach(p => {
+      const tgt = Number(targets[p.key] || 0);
+      if (!tgt) return;
+      const achVals = eveningRows.map(r => { const v = getAch(r, p.key); return v !== "" && v !== null && v !== undefined ? Number(v) : 0; });
+      const totalAch = achVals.reduce((s,v) => s+v, 0);
+      const pct = Math.min(100, Math.round(totalAch / tgt * 100));
+      if (pct >= 100) prodBranchNames[p.key].achieved.push(branch);
+      else prodBranchNames[p.key].notAchieved.push(branch);
+    });
+  });
+
+  const nameTag = (names) => names.length
+    ? `<span style="font-size:11px;opacity:.85"> — ${names.join(", ")}</span>`
+    : "";
+
+  if (gradeNames.A.length > 0) outlook.push({cls:"good", icon:"🏆", text:`${gradeNames.A.length} branch${gradeNames.A.length>1?"es":""} achieved Grade A this month.${nameTag(gradeNames.A)}`});
+  if (gradeNames.D.length > 0) outlook.push({cls:"bad",  icon:"🚨", text:`${gradeNames.D.length} branch${gradeNames.D.length>1?"es":""} are Grade D — urgent intervention needed.${nameTag(gradeNames.D)}`});
+  if (gradeNames.B.length > 0) outlook.push({cls:"good", icon:"✅", text:`Grade B branches:${nameTag(gradeNames.B)}`});
+  if (gradeNames.C.length > 0) outlook.push({cls:"warn", icon:"⚠️", text:`Grade C branches need focus:${nameTag(gradeNames.C)}`});
+  if (topGrade > totalBranches * 0.6) outlook.push({cls:"good", icon:"📈", text:`${Math.round(topGrade/totalBranches*100)}% of branches are performing at Grade A or B.`});
+  if (bottomGrade > totalBranches * 0.4) outlook.push({cls:"warn", icon:"📉", text:`${Math.round(bottomGrade/totalBranches*100)}% of branches need performance improvement.`});
+
+  if (goodReporters.length > 0 && elapsed > 2) outlook.push({cls:"good", icon:"📋", text:`Excellent reporting discipline:${nameTag(goodReporters)}`});
+  if (poorReporters.length > 0 && elapsed > 2) outlook.push({cls:"bad",  icon:"📋", text:`Low reporting rate — data may be incomplete:${nameTag(poorReporters)}`});
+
+  products.forEach(p => {
+    const d = PA[p.key];
+    const pn = prodBranchNames[p.key];
+    if (!d.branchesWithTgt) return;
+    const achievedPct = Math.round(d.branchesAchieved / d.branchesWithTgt * 100);
+    if (achievedPct >= 60) {
+      outlook.push({cls:"good", icon:"🎯", text:`${p.label}: ${d.branchesAchieved}/${d.branchesWithTgt} branches met target (${achievedPct}%).${nameTag(pn.achieved)}`});
+    } else if (achievedPct <= 25) {
+      outlook.push({cls:"bad",  icon:"❌", text:`${p.label}: Only ${d.branchesAchieved}/${d.branchesWithTgt} branches met target (${achievedPct}%).${pn.achieved.length?nameTag(pn.achieved):""}`});
+      if (pn.notAchieved.length) outlook.push({cls:"bad", icon:"⏳", text:`${p.label} — yet to achieve:${nameTag(pn.notAchieved)}`});
+    } else {
+      outlook.push({cls:"warn", icon:"⏳", text:`${p.label}: ${d.branchesAchieved}/${d.branchesWithTgt} branches met target so far (${achievedPct}%).${pn.achieved.length?nameTag(pn.achieved):""}`});
+      if (pn.notAchieved.length) outlook.push({cls:"warn", icon:"🔔", text:`${p.label} — still pending:${nameTag(pn.notAchieved)}`});
+    }
+  });
+
+  const outlookHtml = outlook.map(o => `
+    <div class="consol-ol-item ${o.cls}">
+      <span class="consol-ol-icon">${o.icon}</span>
+      <span>${o.text}</span>
+    </div>`).join("");
+
+  return `
+    <div class="consol-wrap">
+      <div class="consol-header">
+        <div>
+          <div class="consol-header-title">📊 Consolidated Branch Summary — ${monthName}</div>
+          <div class="consol-header-meta">${totalBranches} branches · ${totalWD} working days · ${remDays} remaining · ${currentCompany}</div>
+        </div>
+        <div class="bh-grade-pills">${gradePills}</div>
+      </div>
+      ${kpiHtml}
+      <div class="consol-prod-section">
+        <div class="consol-prod-title">Product-wise Target Achievement</div>
+        <div class="consol-prod-grid">${prodCards}</div>
+      </div>
+      <div class="consol-outlook">
+        <div class="consol-outlook-title">General Outlook</div>
+        <div class="consol-outlook-grid">${outlookHtml}</div>
+      </div>
+    </div>`;
+}
+
+// ── Init ──────────────────────────────────────────────────────
+byId("topDate").textContent = new Date().toLocaleDateString("en-IN", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+</script>
+</body>
+</html>
